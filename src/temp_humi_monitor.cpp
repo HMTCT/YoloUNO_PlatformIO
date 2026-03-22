@@ -1,7 +1,9 @@
 #include "temp_humi_monitor.h"
-DHT20 dht20;
-LiquidCrystal_I2C lcd(33,16,2);
 
+DHT20 dht20;
+LiquidCrystal_I2C lcd(0x21, 16, 2); // 33 decimal = 0x21 hex
+
+#define DELAY_TIME 5000
 
 void temp_humi_monitor(void *pvParameters){
 
@@ -10,36 +12,34 @@ void temp_humi_monitor(void *pvParameters){
     dht20.begin();
 
     while (1){
-        /* code */
         
         dht20.read();
-        // Reading temperature in Celsius
+
         float temperature = dht20.getTemperature();
-        // Reading humidity
         float humidity = dht20.getHumidity();
 
-        
-
-        // Check if any reads failed and exit early
+        // Check error
         if (isnan(temperature) || isnan(humidity)) {
-            Serial.println("Failed to read from DHT sensor!");
-            temperature = humidity =  -1;
-            //return;
+            Serial.println("Failed to read from DHT20 sensor!");
+            
+            glob_temperature = -1;
+            glob_humidity = -1;
+
+            vTaskDelay(pdMS_TO_TICKS(DELAY_TIME));
+            continue;
         }
 
-        //Update global variables for temperature and humidity
+        // Update global variables
         glob_temperature = temperature;
         glob_humidity = humidity;
 
-        // Print the results
-        
+        // Serial output
         Serial.print("Humidity: ");
         Serial.print(humidity);
         Serial.print("%  Temperature: ");
         Serial.print(temperature);
         Serial.println("°C");
         
-        vTaskDelay(5000);
+        vTaskDelay(pdMS_TO_TICKS(DELAY_TIME));
     }
-    
 }
