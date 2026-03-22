@@ -1,26 +1,67 @@
 #include "neo_blinky.h"
 
+#define BRIGHTNESS 50
+#define DELAY_MS 500
 
 void neo_blinky(void *pvParameters){
 
     Adafruit_NeoPixel strip(LED_COUNT, NEO_PIN, NEO_GRB + NEO_KHZ800);
+    
     strip.begin();
-    // Set all pixels to off to start
+    strip.setBrightness(BRIGHTNESS);
     strip.clear();
     strip.show();
 
-    while(1) {                          
-        strip.setPixelColor(0, strip.Color(255, 0, 0)); // Set pixel 0 to red
-        strip.show(); // Update the strip
+    while(1) {
 
-        // Wait for 500 milliseconds
-        vTaskDelay(500);
+        // RED
+        for(int i = 0; i < LED_COUNT; i++){
+            strip.setPixelColor(i, strip.Color(255, 0, 0));
+        }
+        strip.show();
+        vTaskDelay(pdMS_TO_TICKS(DELAY_MS));
 
-        // Set the pixel to off
-        strip.setPixelColor(0, strip.Color(0, 0, 0)); // Turn pixel 0 off
-        strip.show(); // Update the strip
+        // GREEN
+        for(int i = 0; i < LED_COUNT; i++){
+            strip.setPixelColor(i, strip.Color(0, 255, 0));
+        }
+        strip.show();
+        vTaskDelay(pdMS_TO_TICKS(DELAY_MS));
 
-        // Wait for another 500 milliseconds
-        vTaskDelay(500);
+        // BLUE
+        for(int i = 0; i < LED_COUNT; i++){
+            strip.setPixelColor(i, strip.Color(0, 0, 255));
+        }
+        strip.show();
+        vTaskDelay(pdMS_TO_TICKS(DELAY_MS));
+
+        // WHITE
+        for(int i = 0; i < LED_COUNT; i++){
+            strip.setPixelColor(i, strip.Color(255, 255, 255));
+        }
+        strip.show();
+        vTaskDelay(pdMS_TO_TICKS(DELAY_MS));
+
+        // OFF
+        strip.clear();
+        strip.show();
+        vTaskDelay(pdMS_TO_TICKS(DELAY_MS));
+
+        // FADE EFFECT (Red fade in/out)
+        for(int brightness = 0; brightness <= 255; brightness += 5){
+            for(int i = 0; i < LED_COUNT; i++){
+                strip.setPixelColor(i, strip.Color(brightness, 0, 0));
+            }
+            strip.show();
+            vTaskDelay(pdMS_TO_TICKS(20));
+        }
+
+        for(int brightness = 255; brightness >= 0; brightness -= 5){
+            for(int i = 0; i < LED_COUNT; i++){
+                strip.setPixelColor(i, strip.Color(brightness, 0, 0));
+            }
+            strip.show();
+            vTaskDelay(pdMS_TO_TICKS(20));
+        }
     }
 }
