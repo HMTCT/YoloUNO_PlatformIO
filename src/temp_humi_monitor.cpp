@@ -1,14 +1,18 @@
 #include "temp_humi_monitor.h"
 
 DHT20 dht20;
-LiquidCrystal_I2C lcd(0x21, 16, 2); // 33 decimal = 0x21 hex
 
-#define DELAY_TIME 5000
+// ====== Configuration ======
+#define I2C_SDA_PIN 11
+#define I2C_SCL_PIN 12
+#define SERIAL_BAUD 115200
+#define TASK_DELAY_MS 5000
+#define INVALID_VALUE -1.0f
 
 void temp_humi_monitor(void *pvParameters){
 
-    Wire.begin(11, 12);
-    Serial.begin(115200);
+    Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
+    Serial.begin(SERIAL_BAUD);
     dht20.begin();
 
     while (1){
@@ -22,10 +26,10 @@ void temp_humi_monitor(void *pvParameters){
         if (isnan(temperature) || isnan(humidity)) {
             Serial.println("Failed to read from DHT20 sensor!");
             
-            glob_temperature = -1;
-            glob_humidity = -1;
+            glob_temperature = INVALID_VALUE;
+            glob_humidity = INVALID_VALUE;
 
-            vTaskDelay(pdMS_TO_TICKS(DELAY_TIME));
+            vTaskDelay(pdMS_TO_TICKS(TASK_DELAY_MS));
             continue;
         }
 
@@ -40,6 +44,6 @@ void temp_humi_monitor(void *pvParameters){
         Serial.print(temperature);
         Serial.println("°C");
         
-        vTaskDelay(pdMS_TO_TICKS(DELAY_TIME));
+        vTaskDelay(pdMS_TO_TICKS(TASK_DELAY_MS));
     }
 }
