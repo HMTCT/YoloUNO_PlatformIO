@@ -6,6 +6,8 @@
 #include "freertos/task.h"
 #include "freertos/semphr.h"
 
+extern bool glob_task1_active;
+extern bool glob_task2_active;
 
 extern float glob_temperature;
 extern float glob_humidity;

@@ -1,4 +1,8 @@
 #include "global.h"
+
+bool glob_task1_active = true;
+bool glob_task2_active = true;
+
 float glob_temperature = 0;
 float glob_humidity = 0;
 

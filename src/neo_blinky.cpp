@@ -1,4 +1,5 @@
 #include "neo_blinky.h"
+#include "global.h"
 
 #define BRIGHTNESS 50
 #define DELAY_MS 500
@@ -13,6 +14,11 @@ void neo_blinky(void *pvParameters){
     strip.show();
 
     while(1) {
+        if (!glob_task2_active) {
+			// If not active, just yield CPU
+            vTaskDelay(pdMS_TO_TICKS(100));
+			continue;
+        }
 
         // RED
         for(int i = 0; i < LED_COUNT; i++){
