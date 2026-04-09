@@ -2,6 +2,7 @@
 #include "web_ui.h"
 #include <WiFi.h>
 #include <WebServer.h>
+#include "ipc.h"
 
 bool isAPMode = true;
 
@@ -12,10 +13,11 @@ bool connecting = false;
 
 String mainPage()
 {
-	float temperature = glob_temperature;
-	float humidity = glob_humidity;
-	String led1 = glob_task1_active ? "ON" : "OFF";
-	String led2 = glob_task2_active ? "ON" : "OFF";
+	SensorData_t s = ipc_getLastSensorData();
+	float temperature = s.temperature;
+	float humidity = s.humidity;
+	String led1 = ipc_isTaskActive(1) ? "ON" : "OFF";
+	String led2 = ipc_isTaskActive(2) ? "ON" : "OFF";
 
   	return mainPageUI(led1, led2, temperature, humidity);
 }
@@ -33,24 +35,25 @@ void handleToggle()
   	int led = server.arg("led").toInt();
 	if (led == 1)
 	{
-		glob_task1_active = !glob_task1_active;
-		Serial.println("YOUR CODE TO CONTROL LED1");
+	bool cur = ipc_isTaskActive(1);
+	ipc_setTaskActive(1, !cur);
+	Serial.println("Toggled LED1 task active state");
 	}
 	else if (led == 2)
 	{
-		glob_task2_active = !glob_task2_active;
-		Serial.println("YOUR CODE TO CONTROL LED2");
+	bool cur = ipc_isTaskActive(2);
+	ipc_setTaskActive(2, !cur);
+	Serial.println("Toggled LED2 task active state");
 	}
 	server.send(200, "application/json",
-				"{\"led1\":\"" + String(glob_task1_active ? "ON" : "OFF") +
-					"\",\"led2\":\"" + String(glob_task2_active ? "ON" : "OFF") + "\"}");
+		"{\"led1\":\"" + String(ipc_isTaskActive(1) ? "ON" : "OFF") +
+		    "\",\"led2\":\"" + String(ipc_isTaskActive(2) ? "ON" : "OFF") + "\"}");
 }
 
 void handleSensors()
 {
-	float t = glob_temperature;
-	float h = glob_humidity;
-	String json = "{\"temp\":" + String(t) + ",\"hum\":" + String(h) + "}";
+	SensorData_t s = ipc_getLastSensorData();
+	String json = "{\"temp\":" + String(s.temperature) + ",\"hum\":" + String(s.humidity) + "}";
 	server.send(200, "application/json", json);
 }
 
@@ -58,8 +61,7 @@ void handleSettings() { server.send(200, "text/html", settingsPage()); }
 
 void handleConnect()
 {
-	wifi_ssid = server.arg("ssid");
-	wifi_password = server.arg("pass");
+	ipc_setSTA(server.arg("ssid").c_str(), server.arg("pass").c_str());
 	server.send(200, "text/plain", "Connecting....");
 	isAPMode = false;
 	connecting = true;
@@ -81,7 +83,9 @@ void setupServer()
 void startAP()
 {
 	WiFi.mode(WIFI_AP);
-	WiFi.softAP(ssid.c_str(), password.c_str());
+	String ap_s, ap_p;
+	ipc_getAPCredentials(ap_s, ap_p);
+	WiFi.softAP(ap_s.c_str(), ap_p.c_str());
 	Serial.print("AP IP address: ");
 	Serial.println(WiFi.softAPIP());
 	isAPMode = true;
@@ -91,19 +95,18 @@ void startAP()
 void connectToWiFi()
 {
 	WiFi.mode(WIFI_STA);
-	if (wifi_password.isEmpty())
-	{
-		WiFi.begin(wifi_ssid.c_str());
-	}
-	else
-	{
-		WiFi.begin(wifi_ssid.c_str(), wifi_password.c_str());
+	String sta_s, sta_p;
+	ipc_getSTA(sta_s, sta_p);
+	if (sta_p.isEmpty()) {
+		WiFi.begin(sta_s.c_str());
+	} else {
+		WiFi.begin(sta_s.c_str(), sta_p.c_str());
 	}
 	Serial.print("Connecting to: ");
-	Serial.print(wifi_ssid.c_str());
+	Serial.print(sta_s.c_str());
 
 	Serial.print(" Password: ");
-	Serial.print(wifi_password.c_str());
+	Serial.print(sta_p.c_str());
 }
 
 // ========== Main task ==========
@@ -139,9 +142,9 @@ void main_server_task(void *pvParameters)
 			{
 				Serial.print("STA IP address: ");
 				Serial.println(WiFi.localIP());
-				isWifiConnected = true; // Internet access
+				ipc_setWifiConnected(true);
 
-				xSemaphoreGive(xBinarySemaphoreInternet);
+				xSemaphoreGive(ipc_getInternetSemaphore());
 
 				isAPMode = false;
 				connecting = false;
@@ -152,7 +155,7 @@ void main_server_task(void *pvParameters)
 				startAP();
 				setupServer();
 				connecting = false;
-				isWifiConnected = false;
+				ipc_setWifiConnected(false);
 			}
 		}
 
