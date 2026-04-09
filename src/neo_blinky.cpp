@@ -1,8 +1,9 @@
 #include "neo_blinky.h"
-#include "global.h"
+#include "ipc.h"
 
 #define BRIGHTNESS 50
 #define DELAY_MS 500
+#define TIMEOUT_MS 2000
 
 void neo_blinky(void *pvParameters){
 
@@ -14,60 +15,32 @@ void neo_blinky(void *pvParameters){
     strip.show();
 
     while(1) {
-        if (!glob_task2_active) {
-			// If not active, just yield CPU
-            vTaskDelay(pdMS_TO_TICKS(100));
-			continue;
-        }
+        // Wait for humidity update semaphore. This blocks until the sensor
+        // task gives the semaphore (new data) or times out.
+        if (ipc_getHumiditySemaphore() != NULL) {
+            if (xSemaphoreTake(ipc_getHumiditySemaphore(), pdMS_TO_TICKS(TIMEOUT_MS)) == pdTRUE) {
+                // Prefer to receive a full sensor item from the queue if available
+                SensorData_t s;
+                if (ipc_receiveSensorData(&s, 0)) {
+                    // Map humidity to colors (example mapping):
+                    // - humidity < 50%  -> GREEN (normal)
+                    // - 50% <= h < 70%   -> YELLOW (warning)
+                    // - humidity >= 70%  -> RED (critical)
+                    uint8_t r = 0, g = 0, b = 0;
+                    if (s.humidity < 50.0f) {
+                        r = 0; g = 150; b = 0; // green
+                    } else if (s.humidity < 70.0f) {
+                        r = 200; g = 150; b = 0; // yellowish
+                    } else {
+                        r = 200; g = 0; b = 0; // red
+                    }
 
-        // RED
-        for(int i = 0; i < LED_COUNT; i++){
-            strip.setPixelColor(i, strip.Color(255, 0, 0));
-        }
-        strip.show();
-        vTaskDelay(pdMS_TO_TICKS(DELAY_MS));
-
-        // GREEN
-        for(int i = 0; i < LED_COUNT; i++){
-            strip.setPixelColor(i, strip.Color(0, 255, 0));
-        }
-        strip.show();
-        vTaskDelay(pdMS_TO_TICKS(DELAY_MS));
-
-        // BLUE
-        for(int i = 0; i < LED_COUNT; i++){
-            strip.setPixelColor(i, strip.Color(0, 0, 255));
-        }
-        strip.show();
-        vTaskDelay(pdMS_TO_TICKS(DELAY_MS));
-
-        // WHITE
-        for(int i = 0; i < LED_COUNT; i++){
-            strip.setPixelColor(i, strip.Color(255, 255, 255));
-        }
-        strip.show();
-        vTaskDelay(pdMS_TO_TICKS(DELAY_MS));
-
-        // OFF
-        strip.clear();
-        strip.show();
-        vTaskDelay(pdMS_TO_TICKS(DELAY_MS));
-
-        // FADE EFFECT (Red fade in/out)
-        for(int brightness = 0; brightness <= 255; brightness += 5){
-            for(int i = 0; i < LED_COUNT; i++){
-                strip.setPixelColor(i, strip.Color(brightness, 0, 0));
+                    for (int i = 0; i < LED_COUNT; ++i) {
+                        strip.setPixelColor(i, strip.Color(r, g, b));
+                    }
+                    strip.show();
+                }
             }
-            strip.show();
-            vTaskDelay(pdMS_TO_TICKS(20));
-        }
-
-        for(int brightness = 255; brightness >= 0; brightness -= 5){
-            for(int i = 0; i < LED_COUNT; i++){
-                strip.setPixelColor(i, strip.Color(brightness, 0, 0));
-            }
-            strip.show();
-            vTaskDelay(pdMS_TO_TICKS(20));
         }
     }
 }
