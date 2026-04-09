@@ -1,4 +1,5 @@
 #include "coreiot.h"
+#include "ipc.h"
 
 // ----------- CONFIGURE THESE! -----------
 const char* coreIOT_Server = "app.coreiot.io";  
@@ -59,11 +60,11 @@ void callback(char* topic, byte* payload, unsigned int length) {
 
 		if (strcmp(params, "ON") == 0) {
 			Serial.println("LED 1 turned ON.");
-			glob_task1_active = true;
+			ipc_setTaskActive(1, true);
 
 		} else {   
 			Serial.println("LED 1 turned OFF.");
-			glob_task1_active = false;
+			ipc_setTaskActive(1, false);
 		}
 	}
 	else if (strcmp(method, "setStateLED2") == 0) {
@@ -73,11 +74,11 @@ void callback(char* topic, byte* payload, unsigned int length) {
 
 		if (strcmp(params, "ON") == 0) {
 			Serial.println("LED 2 turned ON.");
-			glob_task2_active = true;
+			ipc_setTaskActive(2, true);
 
 		} else {   
 			Serial.println("LED 2 turned OFF.");
-			glob_task2_active = false;
+			ipc_setTaskActive(2, false);
 		}
 	} 
 	else {
@@ -88,7 +89,7 @@ void callback(char* topic, byte* payload, unsigned int length) {
 
 void setup_coreiot(){
 	while(1){
-		if (xSemaphoreTake(xBinarySemaphoreInternet, portMAX_DELAY)) {
+		if (xSemaphoreTake(ipc_getInternetSemaphore(), portMAX_DELAY)) {
 			break;
 		}
 		delay(500);
@@ -112,8 +113,9 @@ void coreiot_task(void *pvParameters){
         }
         client.loop();
 
-        // Sample payload, publish to 'v1/devices/me/telemetry'
-        String payload = "{\"temperature\":" + String(glob_temperature) +  ",\"humidity\":" + String(glob_humidity) + "}";
+	// Sample payload, publish to 'v1/devices/me/telemetry' (use IPC for latest sensor data)
+	SensorData_t s = ipc_getLastSensorData();
+	String payload = "{\"temperature\":" + String(s.temperature) +  ",\"humidity\":" + String(s.humidity) + "}";
         
         client.publish("v1/devices/me/telemetry", payload.c_str());
 

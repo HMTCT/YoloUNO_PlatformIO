@@ -1,4 +1,5 @@
 #include "tinyml.h"
+#include "ipc.h"
 
 // Globals, for the convenience of one-shot setup.
 namespace
@@ -52,10 +53,10 @@ void tiny_ml_task(void *pvParameters)
     while (1)
     {
 
-        // Prepare input data (e.g., sensor readings)
-        // For a simple example, let's assume a single float input
-        input->data.f[0] = glob_temperature;
-        input->data.f[1] = glob_humidity;
+    // Prepare input data (sensor readings) from IPC
+    SensorData_t s = ipc_getLastSensorData();
+    input->data.f[0] = s.temperature;
+    input->data.f[1] = s.humidity;
 
         // Run inference
         TfLiteStatus invoke_status = interpreter->Invoke();
