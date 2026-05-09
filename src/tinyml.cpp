@@ -68,6 +68,17 @@ void tiny_ml_task(void *pvParameters)
 
         // Get and process output
         float result = output->data.f[0];
+        s.ai_result = 100 * result; // Scale to percentage for easier interpretation
+
+        if (result > 0.5) {
+            Serial.println("Anomaly detected!");
+        } else {
+            Serial.println("Normal conditions.");
+        }
+
+        // Send AI result back through IPC for other tasks to consume
+        ipc_sendSensorData(&s, 0);
+
         Serial.print("Inference result: ");
         Serial.println(result);
 

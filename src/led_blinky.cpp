@@ -19,6 +19,13 @@ void led_blinky(void *pvParameters){
 	const TickType_t xWaitTicks = pdMS_TO_TICKS(2000); // max wait for new data
 
 	while(1) {
+		if (!ipc_isTaskActive(1))
+		{
+			// If task is not active, just sleep and check again later
+			vTaskDelay(pdMS_TO_TICKS(500));
+			continue;
+		}
+
 		// Wait for sensor semaphore (humidity semaphore used as a generic "new data" notifier)
 		if (ipc_getHumiditySemaphore() != NULL) {
 			xSemaphoreTake(ipc_getHumiditySemaphore(), xWaitTicks);
@@ -47,13 +54,15 @@ void led_blinky(void *pvParameters){
 			vTaskDelay(pdMS_TO_TICKS(1000));
 			digitalWrite(LED_GPIO, LOW);
 			vTaskDelay(pdMS_TO_TICKS(1000));
-		} else if (t < 30.0f) {
+		}
+		else if (t < 30.0f) {
 			// Warm: faster blink (0.5s on, 0.5s off)
 			digitalWrite(LED_GPIO, HIGH);
 			vTaskDelay(pdMS_TO_TICKS(500));
 			digitalWrite(LED_GPIO, LOW);
 			vTaskDelay(pdMS_TO_TICKS(500));
-		} else {
+		}
+		else {
 			// Hot: rapid double-blink to draw attention: (2x 100ms on, 100ms off), pause 800ms
 			for (int i = 0; i < 2; ++i) {
 				digitalWrite(LED_GPIO, HIGH);

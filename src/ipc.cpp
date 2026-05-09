@@ -25,19 +25,22 @@ void ipc_init()
         xHumiditySemaphore = xSemaphoreCreateBinary();
     if (xInternetSemaphore == NULL)
         xInternetSemaphore = xSemaphoreCreateBinary();
+
+    ipc_setTaskActive(1, true); // default active
+    ipc_setTaskActive(2, true); // default active
 }
 
-QueueHandle_t ipc_getSensorQueue() { 
-    return xSensorQueue; 
+QueueHandle_t ipc_getSensorQueue() {
+    return xSensorQueue;
 }
-EventGroupHandle_t ipc_getSensorEventGroup() { 
-    return xSensorEventGroup; 
+EventGroupHandle_t ipc_getSensorEventGroup() {
+    return xSensorEventGroup;
 }
-SemaphoreHandle_t ipc_getHumiditySemaphore() { 
-    return xHumiditySemaphore; 
+SemaphoreHandle_t ipc_getHumiditySemaphore() {
+    return xHumiditySemaphore;
 }
-SemaphoreHandle_t ipc_getInternetSemaphore() { 
-    return xInternetSemaphore; 
+SemaphoreHandle_t ipc_getInternetSemaphore() {
+    return xInternetSemaphore;
 }
 
 bool ipc_sendSensorData(const SensorData_t *data, TickType_t ticksToWait)
@@ -94,8 +97,8 @@ void ipc_setWifiConnected(bool connected)
     wifi_connected = connected;
 }
 
-bool ipc_isWifiConnected() { 
-    return wifi_connected; 
+bool ipc_isWifiConnected() {
+    return wifi_connected;
 }
 
 void ipc_setTaskActive(int taskId, bool active)

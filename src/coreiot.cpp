@@ -2,8 +2,8 @@
 #include "ipc.h"
 
 // ----------- CONFIGURE THESE! -----------
-const char* coreIOT_Server = "app.coreiot.io";  
-const char* coreIOT_Token = "6jlBD319W6vxVMRdvCaa";   // Device Access Token
+const char* coreIOT_Server = "app.coreiot.io";
+const char* coreIOT_Token = "kFUgmquZAuUzJO6DTb5D";   // Device Access Token
 const int   mqttPort = 1883;
 // ----------------------------------------
 
@@ -61,8 +61,8 @@ void callback(char* topic, byte* payload, unsigned int length) {
 		if (strcmp(params, "ON") == 0) {
 			Serial.println("LED 1 turned ON.");
 			ipc_setTaskActive(1, true);
-
-		} else {   
+		}
+		else {
 			Serial.println("LED 1 turned OFF.");
 			ipc_setTaskActive(1, false);
 		}
@@ -76,11 +76,12 @@ void callback(char* topic, byte* payload, unsigned int length) {
 			Serial.println("LED 2 turned ON.");
 			ipc_setTaskActive(2, true);
 
-		} else {   
+		}
+		else {
 			Serial.println("LED 2 turned OFF.");
 			ipc_setTaskActive(2, false);
 		}
-	} 
+	}
 	else {
 		Serial.print("Unknown method: ");
 		Serial.println(method);
@@ -115,8 +116,8 @@ void coreiot_task(void *pvParameters){
 
 	// Sample payload, publish to 'v1/devices/me/telemetry' (use IPC for latest sensor data)
 	SensorData_t s = ipc_getLastSensorData();
-	String payload = "{\"temperature\":" + String(s.temperature) +  ",\"humidity\":" + String(s.humidity) + "}";
-        
+	String payload = "{\"temperature\":" + String(s.temperature) +  ",\"humidity\":" + String(s.humidity) + ",\"ai_result\":" + String(s.ai_result) + "}";
+
         client.publish("v1/devices/me/telemetry", payload.c_str());
 
         Serial.println("Published payload: " + payload);

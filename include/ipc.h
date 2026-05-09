@@ -11,6 +11,7 @@
 typedef struct {
     float temperature;
     float humidity;
+    float ai_result;
     uint32_t seq;
 } SensorData_t;
 
